@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Textarea Counter</title>
+    <style>
+        /* Menggunakan Variabel CSS agar mudah mengatur warna tema */
+        :root {
+            --bg-body: #121212;
+            --bg-container: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --input-bg: #2c2c2c;
+            --border-color: #444;
+            --accent-color: #4caf50; /* Hijau (Normal) */
+            --warning-color: #ff9800; /* Oranye (Mendekati habis) */
+            --error-color: #f44336;   /* Merah (Habis) */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .container {
+            width: 400px;
+            background: var(--bg-container);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+        }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+            letter-spacing: 0.5px;
+        }
+
+        /* Wrapper untuk posisi progress bar */
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 15px;
+            box-sizing: border-box;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        textarea::placeholder {
+            color: #666;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 8px rgba(76, 175, 80, 0.2);
+        }
+
+        /* Progress Bar di bagian bawah textarea */
+        .progress-bar {
+            height: 4px;
+            background-color: var(--accent-color);
+            width: 0%; /* Mulai dari 0 */
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            transition: width 0.2s, background-color 0.3s;
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            width: calc(0% - 4px); 
+            max-width: calc(100% - 4px);
+        }
+
+        /* Status Text Info */
+        .footer-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* KELAS STATUS DINAMIS */
+        
+        /* 1. Warning (Mendekati habis) */
+        .status-warning textarea {
+            border-color: var(--warning-color);
+        }
+        .status-warning textarea:focus {
+            box-shadow: 0 0 8px rgba(255, 152, 0, 0.2);
+        }
+        .status-warning .progress-bar {
+            background-color: var(--warning-color);
+        }
+        .status-warning .counter-display {
+            color: var(--warning-color);
+        }
+
+        /* 2. Limit Reached (Habis) */
+        .status-limit textarea {
+            border-color: var(--error-color);
+            background-color: #382828; /* Merah gelap transparan */
+        }
+        .status-limit textarea:focus {
+            box-shadow: 0 0 8px rgba(244, 67, 54, 0.2);
+        }
+        .status-limit .progress-bar {
+            background-color: var(--error-color);
+        }
+        .status-limit .counter-display {
+            color: var(--error-color);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <label for="messageInput">Tulis Pesan Anda:</label>
+        
+        <div class="input-wrapper" id="inputWrapper">
+            <textarea id="messageInput" maxlength="100" placeholder="Ketik pikiran Anda di sini..."></textarea>
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+        
+        <div class="footer-info">
+            <span id="feedbackText">Mengetik...</span>
+            <span id="charCounter" class="counter-display">0 / 100</span>
+        </div>
+    </div>
+
+    <script>
+        const textarea = document.getElementById('messageInput');
+        const counterDisplay = document.getElementById('charCounter');
+        const feedbackText = document.getElementById('feedbackText');
+        const inputWrapper = document.getElementById('inputWrapper');
+        const progressBar = document.getElementById('progressBar');
+        
+        const maxLimit = textarea.getAttribute('maxlength');
+        const warningThreshold = 10; // Peringatan muncul jika sisa 10 karakter
+
+        textarea.addEventListener('input', function() {
+            const currentLength = textarea.value.length;
+            const remaining = maxLimit - currentLength;
+
+            // 1. Update Angka
+            counterDisplay.textContent = `${currentLength} / ${maxLimit}`;
+
+            // 2. Update Lebar Progress Bar (Persentase)
+            const percentage = (currentLength / maxLimit) * 100;
+            progressBar.style.width = `calc(${percentage}% - 4px)`;
+
+            // 3. Reset kelas status dulu
+            inputWrapper.classList.remove('status-warning', 'status-limit');
+            feedbackText.textContent = "Mengetik...";
+
+            // 4. Logika Pewarnaan Bertingkat
+            if (currentLength >= maxLimit) {
+                // KONDISI PENUH (Merah)
+                inputWrapper.classList.add('status-limit');
+                feedbackText.textContent = "Batas karakter tercapai!";
+            } 
+            else if (remaining <= warningThreshold) {
+                // KONDISI WARNING (Oranye)
+                inputWrapper.classList.add('status-warning');
+                feedbackText.textContent = `Sisa ${remaining} karakter lagi`;
+            }
+            // Jika tidak keduanya, tetap hijau (default CSS)
+        });
+    </script>
+</body>
+</html>
